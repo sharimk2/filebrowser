@@ -1,0 +1,18 @@
+# Build output
+bin/
+obj/
+
+# IDE cruft
+.vs/
+*.user
+*.suo
+*.csproj.user
+*.userprefs
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

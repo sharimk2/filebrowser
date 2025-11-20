@@ -1,0 +1,33 @@
+﻿<!DOCTYPE html> 
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title> File Browser </title>
+    </head>
+    <body>
+        <div class="app-shell">
+            <aside class="sidebar">
+                <button id="homeBtn">My files</button>
+            </aside>
+            <main>
+                <header class="toolbar">
+                    <nav id="breadcrumb"></nav>
+                    <input id="pathInput" type="text" readonly/>
+                </header>
+            <section>
+                <table id="fileTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Size</th>
+                            <th>Last Modified</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </section>
+            </main>
+        </div>
+        <script src = "app.js" type="module"> </script>
+    </body>
+</html>
