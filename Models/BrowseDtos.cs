@@ -14,3 +14,10 @@ public record BrowseResult(
     IReadOnlyList<FileDescriptor> Folders,
     IReadOnlyList<FileDescriptor> Files
 );
+
+public record FolderStats(
+    string CurrentPath,
+    int FileCount,
+    int FolderCount,
+    long TotalBytes
+);

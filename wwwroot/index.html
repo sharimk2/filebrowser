@@ -1,19 +1,30 @@
-﻿<!DOCTYPE html> 
+﻿<!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="utf-8" />
-        <title> File Browser </title>
-    </head>
-    <body>
-        <div class="app-shell">
-            <aside class="sidebar">
-                <button id="homeBtn">My files</button>
-            </aside>
-            <main>
-                <header class="toolbar">
-                    <nav id="breadcrumb"></nav>
-                    <input id="pathInput" type="text" readonly/>
-                </header>
+
+<head>
+    <meta charset="utf-8" />
+    <title> File Browser </title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <button id="homeBtn">My files</button>
+        </aside>
+        <main>
+            <header class="toolbar">
+                <nav id="breadcrumb"></nav>
+                <form id="searchForm">
+                    <input id="searchInput" type="search" placeholder="Search…" />
+                </form>
+                <input id="pathInput" type="text" readonly />
+                <form id="uploadForm">
+                    <input id="uploadInput" type="file" />
+                    <button type="submit">Upload</button>
+                </form>
+            </header>
+            <output id="statsPanel" aria-live="polite"></output>
             <section>
                 <table id="fileTable">
                     <thead>
@@ -21,13 +32,15 @@
                             <th>Name</th>
                             <th>Size</th>
                             <th>Last Modified</th>
+                            <th></th> <!-- actions -->
                         </tr>
                     </thead>
                     <tbody></tbody>
                 </table>
             </section>
-            </main>
-        </div>
-        <script src = "app.js" type="module"> </script>
-    </body>
+        </main>
+    </div>
+    <script src="app.js" type="module"> </script>
+</body>
+
 </html>

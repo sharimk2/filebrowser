@@ -2,38 +2,48 @@ const tableBody = document.querySelector("#fileTable tbody");
 const breadcrumb = document.querySelector("#breadcrumb");
 const pathInput = document.querySelector("#pathInput");
 const homeBtn = document.querySelector("#homeBtn");
-
+const searchForm = document.querySelector("#searchForm");
+const searchInput = document.querySelector("#searchInput");
+const uploadForm = document.querySelector("#uploadForm");
+const uploadInput = document.querySelector("#uploadInput");
+const statsPanel = document.querySelector("#statsPanel");
 const params = new URLSearchParams(window.location.search);
 let currentPath = params.get("path") || "/";
-
-async function loadDirectory(path) {
-  const url = new URL("/api/files", window.location.origin);
+let currentQuery = params.get("query") || "";
+async function loadDirectory(path, query = currentQuery) {
+  const listUrl = new URL(query ? "/api/files/search" : "/api/files", window.location.origin);
+  const statsUrl = new URL("/api/files/stats", window.location.origin);
   if (path && path !== "/") {
-    url.searchParams.set("path", path);
+    listUrl.searchParams.set("path", path);
+    statsUrl.searchParams.set("path", path);
   }
+  if (query) listUrl.searchParams.set("query", query);
 
-  const resp = await fetch(url);
-  if (!resp.ok) {
+  const [listResp, statsResp] = await Promise.all([fetch(listUrl), fetch(statsUrl)]);
+  if (!listResp.ok) {
     alert("Failed to load folder");
     return;
   }
 
-  const data = await resp.json();
-  currentPath = data.currentPath;
-  updateUrl(currentPath);
-  renderBreadcrumb(data);
-  renderRows(data);
-}
+  const data = await listResp.json();
+  const stats = statsResp.ok ? await statsResp.json() : null;
+  currentPath = query ? path || "/" : data.currentPath;
+  currentQuery = query;
 
-function updateUrl(path) {
+  updateUrl(currentPath, currentQuery);
+  renderBreadcrumb({ currentPath, parentPath: data.parentPath ?? null });
+  renderRows(data, query);
+  renderStats(stats);
+}
+function updateUrl(path, query) {
   const url = new URL(window.location.href);
-  if (path && path !== "/") {
-    url.searchParams.set("path", path);
-  } else {
-    url.searchParams.delete("path");
-  }
+  if (path && path !== "/") url.searchParams.set("path", path);
+  else url.searchParams.delete("path");
+  if (query) url.searchParams.set("query", query);
+  else url.searchParams.delete("query");
   window.history.replaceState({}, "", url);
   pathInput.value = path;
+  searchInput.value = query;
 }
 
 function renderBreadcrumb(data) {
@@ -42,7 +52,11 @@ function renderBreadcrumb(data) {
   let accumulator = "";
   const rootLink = document.createElement("button");
   rootLink.textContent = "Home";
-  rootLink.onclick = () => loadDirectory("/");
+  rootLink.onclick = () => {
+    currentQuery = "";
+    searchInput.value = "";
+    loadDirectory("/");
+  };
   breadcrumb.appendChild(rootLink);
 
   segments.forEach(segment => {
@@ -54,13 +68,16 @@ function renderBreadcrumb(data) {
   });
 }
 
-function renderRows(data) {
+function renderRows(data, query) {
   tableBody.innerHTML = "";
 
-  const addRow = item => {
+  const rows = query ? data : [...data.folders, ...data.files];
+
+  rows.forEach(item => {
     const tr = document.createElement("tr");
+
     tr.onclick = () => {
-      if (item.isDirectory) {
+      if (!query && item.isDirectory) {
         loadDirectory(item.relativePath);
       }
     };
@@ -74,12 +91,31 @@ function renderRows(data) {
     const modifiedCell = document.createElement("td");
     modifiedCell.textContent = new Intl.RelativeTimeFormat("en", { numeric: "auto" })
       .format(...relativeTimeParts(new Date(item.lastModifiedUtc)));
-
-    tr.append(nameCell, sizeCell, modifiedCell);
+    const actionsCell = document.createElement("td");
+    if (!item.isDirectory){
+      const downloadBtn = document.createElement("button");
+      downloadBtn.type = "button";
+      downloadBtn.textContent = "Download";
+      downloadBtn.onclick = evt => {
+        evt.stopPropagation();
+        window.location.href = `/api/files/download?path=${encodeURIComponent(item.relativePath)}`;
+      };
+      actionsCell.appendChild(downloadBtn);
+    }
+    tr.append(nameCell, sizeCell, modifiedCell, actionsCell);
     tableBody.appendChild(tr);
-  };
+  });
+}
 
-  [...data.folders, ...data.files].forEach(addRow);
+function renderStats(stats) {
+  if (!statsPanel) return;
+  if (!stats) {
+    statsPanel.textContent = "";
+    return;
+  }
+  const fileLabel = stats.fileCount === 1 ? "file" : "files";
+  const folderLabel = stats.folderCount === 1 ? "folder" : "folders";
+  statsPanel.textContent = `${stats.fileCount} ${fileLabel} • ${stats.folderCount} ${folderLabel} • ${formatBytes(stats.totalBytes)}`;
 }
 
 function formatBytes(bytes) {
@@ -100,5 +136,39 @@ function relativeTimeParts(date) {
   return [days, "day"];
 }
 
-homeBtn.addEventListener("click", () => loadDirectory("/"));
+homeBtn.addEventListener("click", () => {
+  currentQuery = "";
+  searchInput.value = "";
+  loadDirectory("/");
+});
+searchForm.addEventListener("submit", evt => {
+  evt.preventDefault();
+  const query = searchInput.value.trim();
+  loadDirectory(currentPath, query);
+});
+uploadForm.addEventListener("submit", async evt => {
+  evt.preventDefault();
+  const file = uploadInput.files?.[0];
+  if (!file) return;
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const url = new URL("api/files/upload", window.location.origin);
+  if (currentPath && currentPath !== "/"){
+    url.searchParams.set("path", currentPath);
+  }
+  const resp = await fetch(url, {method: "POST", body: formData});
+  if (!resp.ok){
+    alert("Upload failed");
+    return;
+  }
+  uploadInput.value = "";
+  loadDirectory(currentPath);
+})
+window.addEventListener("popstate", () => {
+  const qs = new URLSearchParams(window.location.search);
+  currentPath = qs.get("path") || "/";
+  currentQuery = qs.get("query") || "";
+  loadDirectory(currentPath, currentQuery);
+});
 loadDirectory(currentPath);
